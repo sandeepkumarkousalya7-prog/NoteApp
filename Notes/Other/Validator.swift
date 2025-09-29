@@ -1,3 +1,11 @@
+//
+//  Validator.swift
+//  Notes
+//
+//  Created by vikash kumar on 27/09/25.
+//
+
+
 import Foundation
 
 struct Validator {

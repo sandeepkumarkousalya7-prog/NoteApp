@@ -9,99 +9,124 @@
 import SwiftUI
 
 struct AddNoteView: View {
+    
     @Environment(\.presentationMode) var presentation
     @Environment(\.modelContext) var context
-
-    @State private var title = ""
-    @State private var description = ""
-    @State private var images: [UIImage] = []
-    @State private var errorMessage = ""
+    @EnvironmentObject var nvrouter: NavRouter
+    @StateObject var addNoteVM: AddNoteViewModel = AddNoteViewModel()
+    
 
     var body: some View {
         ScrollView {
             VStack(spacing: 15) {
-                TextField("Note Title", text: $title)
-                    .textFieldStyle(.roundedBorder)
-
-                TextEditor(text: $description)
-                    .frame(height: 150)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray))
-
-                HStack {
-                    Button("Gallery") { pickImages() }
-                    Button("Camera") { captureImage() }
+                txtFieldViews
+                imageOptionView
+                
+                if addNoteVM.images.count > 0 {
+                    imageCollectionView
                 }
-
-                ScrollView(.horizontal) {
-                    HStack {
-                        ForEach(images, id: \.self) { img in
-                            Image(uiImage: img)
-                                .resizable()
-                                .frame(width: 100, height: 100)
-                                .cornerRadius(8)
-                        }
-                    }
-                }
-
-                Button("Save Note") {
-                    saveNote()
-                }
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(Color.blue)
-                .foregroundColor(.white)
-                .cornerRadius(10)
-
-                if !errorMessage.isEmpty {
-                    Text(errorMessage).foregroundColor(.red)
-                }
+                
+                saveButtonView
+                    .padding(.top, 18)
             }
             .padding()
         }
-    }
-
-    func saveNote() {
-        guard title.count >= 5 && title.count <= 100 else {
-            errorMessage = "Title must be 5–100 characters"
-            return
+        .background(Color(.app).opacity(0.2))
+        .onAppear {
+            addNoteVM.setContext(context)
         }
-
-        guard description.count >= 100 && description.count <= 1000 else {
-            errorMessage = "Description must be 100–1000 characters"
-            return
-        }
-
-        let savedPaths = images.compactMap { saveImage($0) }
-        let note = Note(title: title, descriptionText: description, photoPaths: savedPaths)
-        context.insert(note)
-        try? context.save()
-
-        presentation.wrappedValue.dismiss()
+        .navigationTitle("Add Note")
     }
+}
 
-    func saveImage(_ image: UIImage) -> String? {
-        guard let data = image.jpegData(compressionQuality: 0.8) else { return nil }
-        let filename = UUID().uuidString + ".jpg"
-        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(filename)
-        do {
-            try data.write(to: url)
-            return url.path
-        } catch {
-            return nil
-        }
-    }
+extension AddNoteView {
+    
+    var txtFieldViews: some View {
+        VStack(spacing: 20) {
+            VStack {
+                TextField("Note Title", text: $addNoteVM.title)
+                    .textFieldStyle(DefaultTextFieldStyle())
+                    .padding(.leading, 6)
 
-    func pickImages() {
-        ImagePickerManager.shared.pickPhotoFromGallery(limit: 10 - images.count) { new in
-            images.append(contentsOf: new)
-        }
-    }
+                Divider()
+            }
+            .padding(.leading, 0)
 
-    func captureImage() {
-        ImagePickerManager.shared.pickPhotoFromCamera { img in
-            if let img = img, images.count < 10 {
-                images.append(img)
+            
+            ZStack(alignment: .topLeading) {
+                
+                TextEditor(text: $addNoteVM.description)
+                    .frame(height: 200)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray))
+                    .scrollContentBackground(.hidden) // Hide the default background
+                    .scrollIndicators(.visible)
+                    .background(Color.clear)
+                
+                if addNoteVM.description.isEmpty {
+                    Text("Note Description")
+                        .foregroundColor(.gray).opacity(0.6)
+                        .fontWeight(.regular)
+                        .padding(.top, 10)
+                        .padding(.leading, 8)
+                        .allowsHitTesting(false) // Prevents placeholder from intercepting taps
+                }
             }
         }
     }
+    
+    var imageOptionView: some View {
+        HStack {
+            Button("Gallery") { addNoteVM.pickImages() }
+                .buttonStyle(.borderedProminent)
+            Button("Camera") { addNoteVM.captureImage() }
+                .buttonStyle(.borderedProminent)
+        }
+    }
+    
+    var imageCollectionView: some View {
+        ScrollView(.horizontal) {
+            HStack {
+                ForEach(addNoteVM.images.indices, id: \.self) { index in
+                    ZStack(alignment: .topTrailing) {
+                        Image(uiImage: addNoteVM.images[index])
+                            .resizable()
+                            .frame(width: 100, height: 100)
+                            .cornerRadius(8)
+                            .clipped()
+                        
+                        Button(action: {
+                            addNoteVM.images.remove(at: index)
+                        }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.white)
+                                .background(Color.red.opacity(0.6))
+                                .clipShape(Circle())
+                        }
+                        .offset(x: 5, y: -5)
+                    }
+                    .frame(width: 100, height: 100)
+                }
+            }
+            .padding(.vertical)
+            .padding(.trailing, 5)
+        }
+
+    }
+    
+    var saveButtonView: some View {
+        Button("Save Note") {
+            if addNoteVM.saveNote() {
+                nvrouter.pop()
+            }
+        }
+        .padding()
+        .frame(maxWidth: .infinity)
+        .background(Color.blue)
+        .foregroundColor(.white)
+        .cornerRadius(10)
+    }
+}
+
+#Preview {
+    AddNoteView()
 }

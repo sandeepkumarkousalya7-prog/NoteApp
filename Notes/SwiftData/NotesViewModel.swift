@@ -1,3 +1,14 @@
+//
+//  NotesViewModel.swift
+//  Notes
+//
+//  Created by vikash kumar on 29/09/25.
+//
+
+import Combine
+import SwiftData
+
+
 class NotesViewModel: ObservableObject {
     private var context: ModelContext?
     
