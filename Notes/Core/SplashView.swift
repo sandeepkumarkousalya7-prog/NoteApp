@@ -20,7 +20,7 @@ struct SplashView: View {
 
             case .Auth:
                 NavigationStack(path: $router.authRoutes) {
-                    ContentView()
+                    AuthView()
                         .onAppear {
                             router.selectedTab = nil
                             router.resetToRoot()
@@ -44,9 +44,7 @@ struct SplashView: View {
         .environmentObject(router)
         .environmentObject(appRootManager)
         .onAppear {
-            if UserManager.shared.getAllUsers().count > 0 {
-                appRootManager.currentRoot = .MainTab
-            }
+            
         }
     }
 }
@@ -58,13 +56,20 @@ struct SplashView: View {
 extension SplashView {
     private var splashImageLogoView: some View {
         ZStack(alignment: .center) {
-//            Image(.bgDefault)
-//                .resizable()
-//                .ignoresSafeArea().aspectRatio(contentMode: .fill)
-//            Image(.plugLogo)
-//                .frame(height: 80, alignment: .center).aspectRatio(contentMode: .fit)
+            Image(.splash)
+                .resizable()
+                .ignoresSafeArea().aspectRatio(contentMode: .fill)
         }
         .ignoresSafeArea()
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                if let _ = UserDefaultsManager.shared.getUser() {
+                    appRootManager.currentRoot = .MainTab
+                } else {
+                    appRootManager.currentRoot = .Auth
+                }
+            }
+        }
     }
 }
 

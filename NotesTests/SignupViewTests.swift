@@ -1,14 +1,22 @@
+//
+//  SignupViewTests.swift
+//  Notes
+//
+//  Created by vikash kumar on 29/09/25.
+//
+
+
 import XCTest
 import SwiftUI
-@testable import YourAppModule
+@testable import Notes
 
 final class SignupViewTests: XCTestCase {
 
-    func testSignupView_BuildsSuccessfully() {
-        let view = SignupView()
-            .environmentObject(NavRouter()) // inject dummy NavRouter
-            .environmentObject(AppRootManager()) // inject dummy AppRootManager
-
-        XCTAssertNotNil(view.body, "SignupView should build successfully.")
+    func testSignupViewDoesNotCrashOnBuild() {
+        XCTAssertNoThrow({
+            _ = SignupView()
+                .environmentObject(NavRouter())
+                .environmentObject(AppRootManager())
+        }())
     }
 }

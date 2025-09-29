@@ -1,46 +1,104 @@
+//
+//  SignupView.swift
+//  Notes
+//
+//  Created by vikash kumar on 27/09/25.
+//
+
+
 import SwiftUI
 
 struct SignupView: View {
-    @State private var name = ""
-    @State private var mobile = ""
-    @State private var email = ""
-    @State private var password = ""
-    @State private var signupMessage = ""
+    
+    @EnvironmentObject var nvrouter: NavRouter
+    @EnvironmentObject var appRootManager: AppRootManager
+    @StateObject var signupVM: SignupViewModel = SignupViewModel()
+    @State private var isSecured: Bool = true
 
     var body: some View {
         VStack(spacing: 20) {
-            TextField("Name", text: $name)
-                .textFieldStyle(RoundedBorderTextFieldStyle())
+            txtFieldsView
+            passwordView
+            btnView
+        }
+        .navigationTitle("Signup")
+        .navigationBarBackButtonHidden()
+        .padding()
+        .frame(height: AppConstants.screenHeight)
+        .background(Color(.app).opacity(0.2))
+    }
+}
 
-            TextField("Mobile", text: $mobile)
+extension SignupView {
+    var txtFieldsView: some View {
+        VStack {
+            TextField("Name", text: $signupVM.name)
+                .textFieldStyle(DefaultTextFieldStyle())
+            Divider()
+            
+            TextField("Mobile", text: $signupVM.mobile)
                 .keyboardType(.numberPad)
-                .textFieldStyle(RoundedBorderTextFieldStyle())
-
-            TextField("Email", text: $email)
+                .textFieldStyle(DefaultTextFieldStyle())
+            Divider()
+            
+            TextField("Email", text: $signupVM.email)
                 .keyboardType(.emailAddress)
-                .textFieldStyle(RoundedBorderTextFieldStyle())
-
-            SecureField("Password", text: $password)
-                .textFieldStyle(RoundedBorderTextFieldStyle())
-
-            Button("Signup") {
-                if !Validator.isValidName(name) {
-                    signupMessage = "Name must be 4-25 characters"
-                } else if !Validator.isValidMobile(mobile) {
-                    signupMessage = "Invalid Indian mobile number"
-                } else if !Validator.isValidEmail(email) {
-                    signupMessage = "Invalid email"
-                } else if !Validator.isValidPassword(password, name: name) {
-                    signupMessage = "Invalid password"
-                } else {
-                    UserManager.shared.saveUser(name: name, mobile: mobile, email: email)
-                    KeychainHelper.shared.savePassword(password, for: email)
-                    signupMessage = "Signup successful!"
-                }
-            }
-
-            Text(signupMessage)
-                .foregroundColor(signupMessage.contains("successful") ? .green : .red)
+                .textFieldStyle(DefaultTextFieldStyle())
+            Divider()
         }
     }
+    
+    var passwordView: some View {
+        VStack {
+            HStack {
+                
+                if isSecured {
+                    SecureField("Password", text: $signupVM.password)
+                        .textFieldStyle(DefaultTextFieldStyle())
+                } else {
+                    TextField("Password", text: $signupVM.password)
+                        .textFieldStyle(DefaultTextFieldStyle())
+                }
+                
+                Button {
+                    isSecured.toggle()
+                } label: {
+                    Image(systemName: isSecured ? "eye.slash" : "eye")
+                        .foregroundColor(.black).opacity(0.4)
+                }
+                
+                Button {
+                    GlobalUtility.shared.showToast(title: "Password", message: "Password should be minimum 8 and maximum 15 characters, it should not contain your name, the first character should be lowercase, must contain at least 2 uppercase characters, 2 digits and 1 special character.", theme: .info)
+                } label: {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(.black).opacity(0.4)
+                }
+                
+            }
+            Divider()
+        }
+    }
+    
+    var btnView: some View {
+        VStack {
+            Button("Signup") {
+                if signupVM.validate() {
+                    nvrouter.pop()
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            
+            Button(action: {
+                nvrouter.pop()
+            }) {
+                Text("Already have an account? Log in")
+                    .foregroundColor(.blue)
+                    .padding(.top)
+            }
+        }
+    }
+}
+
+#Preview {
+    SignupView()
 }

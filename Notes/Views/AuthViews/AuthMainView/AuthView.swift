@@ -18,24 +18,19 @@ struct AuthView: View {
     var body: some View {
         NavigationView {
             VStack {
-//                if isLogin {
-                    LoginView()
-//                } else {
-//                    SignupView()
-//                }
+                LoginView()
 
                 Button(action: {
-                    
                     nvrouter.push(AnyScreen(SignupView()))
-                    
-//                    isLogin.toggle()
                 }) {
-                    Text(isLogin ? "Don't have an account? Sign up" : "Already have an account? Log in")
+                    Text("Don't have an account? Sign up")
                         .foregroundColor(.blue)
                         .padding(.top)
                 }
             }
             .padding()
+            .frame(height: AppConstants.screenHeight)
+            .background(Color(.app).opacity(0.2))
         }
     }
 }
